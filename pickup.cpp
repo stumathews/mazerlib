@@ -51,6 +51,7 @@ namespace mazer
 
 	void Pickup::Initialize()
 	{
+		LoadSettings();
 		SetBounds();
 
 		sprite = gamelib::AnimatedSprite::Create(Position, gamelib::To<gamelib::SpriteAsset>(gamelib::ResourceManager::Get()->GetAssetInfo(Asset->Name)));

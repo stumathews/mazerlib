@@ -24,6 +24,8 @@
 #include "cppgamelib/character/DirectionUtils.h"
 #include <cppgamelib/events/AddGameObjectToCurrentSceneEvent.h>
 
+#include "scene/SceneManager.h"
+
 using namespace tinyxml2;
 using namespace std;
 using namespace gamelib;
@@ -49,7 +51,7 @@ namespace mazer
 	}
 
 
-	void Level::Load()
+	void Level::Load(bool addGameObjectsToScene = true)
 	{
 		if (IsAutoLevel())
 		{
@@ -92,7 +94,7 @@ namespace mazer
 				isAutoPopulatePickups = strToTransform == "TRUE";
 			}
 
-			// Prase the level file's list of specified rooms
+			// Parse the level file's list of specified rooms
 			for (auto roomNode = scene->FirstChild(); roomNode; roomNode = roomNode->NextSibling()) //  <room ...>
 			{
 				auto roomElement = roomNode->ToElement();
@@ -168,11 +170,11 @@ namespace mazer
 			}
 
 			// Further configure the rooms
-			Rooms::ConfigureRooms(NumRows, NumCols, Rooms);
+			Rooms::ConfigureRooms(NumRows, NumCols, Rooms, addGameObjectsToScene);
 
 			// Configure all the objects we deserialized
-			ConfigurePickups(Pickups);
-			ConfigureEnemies();
+			ConfigurePickups(Pickups, addGameObjectsToScene);
+			ConfigureEnemies(addGameObjectsToScene);
 		}
 	}
 
@@ -198,36 +200,38 @@ namespace mazer
 		return attributes;
 	}
 
-	void Level::ConfigurePickups(const std::vector<std::shared_ptr<Pickup>>& inPickups)
+	void Level::ConfigurePickups(const std::vector<std::shared_ptr<Pickup>>& inPickups, const bool addGameObjectsToScene)
 	{
 		for (const auto& pickup : inPickups)
 		{
-			pickup->LoadSettings();
+			pickup->Initialize();
 			pickup->SubscribeToEvent(PlayerMovedEventTypeEventId); // pickup want to know if player moved
-			GameDataManager::Get()->TheGameData()->AddPickup(pickup);
-
-			AddGameObjectToScene(pickup);
+			GameDataManager::TheGameData()->AddPickup(pickup);
+			if (addGameObjectsToScene)
+			{
+				AddGameObjectToScene(pickup);
+			}
 		}
 	}
 
-	void Level::ConfigureEnemies()
+	void Level::ConfigureEnemies(const bool addGameObjectsToScene)
 	{
 		for (auto& enemy : Enemies)
 		{
 			enemy->Initialize();
-			enemy->LoadSettings();
-			GameDataManager::Get()->TheGameData()->AddEnemy(enemy);
+			GameDataManager::TheGameData()->AddEnemy(enemy);
 
-			AddGameObjectToScene(enemy);
+			if (addGameObjectsToScene) {
+				AddGameObjectToScene(enemy);
+			}
 		}
 	}
 
 	void Level::AddGameObjectToScene(const std::shared_ptr<GameObject>& object)
 	{
-		auto event = EventFactory::CreateAddToSceneEvent(object);
+		const auto event = EventFactory::CreateAddToSceneEvent(object);
 		EventManager::Get()->RaiseEvent(To<Event>(event), this);
 	}
-
 
 	shared_ptr<GameObject> Level::ParseObject(XMLNode* pObject, const std::shared_ptr<Room>& room) const
 	{

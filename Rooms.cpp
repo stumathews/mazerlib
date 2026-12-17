@@ -4,13 +4,17 @@
 #include <functional>
 
 #include "Room.h"
+#include "cmake-build-debug-event-trace/vcpkg_installed/x64-linux/include/cppgamelib/events/EventFactory.h"
+#include "events/EventManager.h"
+#include "utils/Utils.h"
+#include <events/AddGameObjectToCurrentSceneEvent.h>
 
 using namespace gamelib;
 
 namespace mazer
 {
 
-	void Rooms::ConfigureRooms(const int rows, const int columns, const std::vector<std::shared_ptr<Room>>& rooms)
+	void Rooms::ConfigureRooms(const int rows, const int columns, const std::vector<std::shared_ptr<Room>>& rooms, const bool addGameObjectsToScene = false)
 	{
 		const auto totalRooms = static_cast<int>(rooms.size());
 
@@ -39,6 +43,14 @@ namespace mazer
 			thisRoom->SetSurroundingRooms(roomIndexAbove, roomIndexRight, roomIndexBelow, roomIndexLeft, rooms);
 
 			ConfigureWalls(thisRoom);
+
+			thisRoom->Initialize();
+
+			if (addGameObjectsToScene)
+			{
+				AddGameObjectToScene(thisRoom);
+			}
+
 		}
 	}
 
@@ -64,6 +76,12 @@ namespace mazer
 		{
 			RemoveAllWalls(thisRoom);
 		}
+	}
+
+	void Rooms::AddGameObjectToScene(const std::shared_ptr<GameObject>& object)
+	{
+		const auto event = EventFactory::CreateAddToSceneEvent(object);
+		object->RaiseEvent(To<Event>(event));
 	}
 
 	void Rooms::RemoveAllWalls(const std::shared_ptr<Room>& thisRoom)

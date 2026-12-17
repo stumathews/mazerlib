@@ -35,15 +35,15 @@ namespace mazer
 		explicit Level(const std::string& filename);
 		// Initialize for manual level creating
 		Level();
-		void ConfigureEnemies();
+		void ConfigureEnemies(bool addGameObjectsToScene);
 
 		// Load the level into the game
-		void Load();
+		void Load(bool addGameObjectsToScene);
 
 		// Doesn't do anything yet
 		gamelib::ListOfEvents HandleEvent(const std::shared_ptr<gamelib::Event>& evt, const gamelib::DeltaTime* deltaTime) override;
 		std::string GetSubscriberName() override { return "Level"; }
-		void ConfigurePickups(const std::vector<std::shared_ptr<Pickup>>& inPickups);
+		void ConfigurePickups(const std::vector<std::shared_ptr<Pickup>> &inPickups, bool addGameObjectsToScene);
 		void AddGameObjectToScene(const std::shared_ptr<gamelib::GameObject>& object);
 		std::shared_ptr<gamelib::GameObject> ParseObject(tinyxml2::XMLNode* pObject, const std::shared_ptr<Room>& room) const;
 		static void InitializePlayer(const std::shared_ptr<Player>& inPlayer, const std::shared_ptr<gamelib::SpriteAsset>& spriteAsset);

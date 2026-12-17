@@ -32,7 +32,7 @@ public:
 TEST_F(LevelTesting, Test_LoadsOK)
 {
 	EXPECT_TRUE(TheLevel->EventSubscriptions.empty()) << "Level should not does not subscribe to any events";
-	EXPECT_NO_THROW(TheLevel->Load());
+	EXPECT_NO_THROW(TheLevel->Load(true));
 	EXPECT_EQ(TheLevel->Rooms.size(), 100) << "level is not the right number of rooms";
 	EXPECT_EQ(TheLevel->Pickups.size(), 12) << "level is not the right number of pickups";
 	EXPECT_EQ(TheLevel->Enemies.size(), 0) << "level is not the right number of Enemies";
@@ -46,7 +46,7 @@ TEST_F(LevelTesting, Test_LoadsOK)
 
 TEST_F(LevelTesting, Test_GetRoom)
 {
-	TheLevel->Load();
+	TheLevel->Load(true);
 
 	// Ensure that rooms that do not exist return null
 	EXPECT_EQ(TheLevel->GetRoom(1,TheLevel->NumCols+1), nullptr);
@@ -65,7 +65,7 @@ TEST_F(LevelTesting, Test_GetRoom)
 }
 TEST_F(LevelTesting, Test_AddGameObjectToScene)
 {
-	TheLevel->Load();
+	TheLevel->Load(true);
 
 	const auto enemy = mazer::CharacterBuilder::BuildEnemy("MyEnemy01", RoomPtr, 18, gamelib::Direction::Down, TheLevel);
 	
