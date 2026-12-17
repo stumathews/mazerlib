@@ -4,7 +4,7 @@
 #include <functional>
 
 #include "Room.h"
-#include "cmake-build-debug-event-trace/vcpkg_installed/x64-linux/include/cppgamelib/events/EventFactory.h"
+#include "events/EventFactory.h"
 #include "events/EventManager.h"
 #include "utils/Utils.h"
 #include <events/AddGameObjectToCurrentSceneEvent.h>
