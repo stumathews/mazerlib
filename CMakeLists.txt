@@ -146,17 +146,19 @@ endforeach()
 enable_testing()
 
 # Add an executable for running all tests. This excludes networking tests
-add_executable(AllTests
-tests/2DGameDevLibTests.cpp
-tests/CharacterBuilderTests.cpp
-tests/GameDataManagerTests.cpp
-tests/GameDataTests.cpp
-tests/GameObjectMoveStrategyTests.cpp
-tests/LevelGeneratorTests.cpp
-tests/LevelTests.cpp
-tests/PickupTests.cpp
-tests/PlayerTests.cpp
-tests/RoomTests.cpp
+add_executable(
+    AllTests
+    tests/2DGameDevLibTests.cpp
+    tests/CharacterBuilderTests.cpp
+    tests/GameDataManagerTests.cpp
+    tests/GameDataTests.cpp
+    tests/GameObjectMoveStrategyTests.cpp
+    tests/LevelGeneratorTests.cpp
+    tests/LevelTests.cpp
+    tests/PickupTests.cpp
+    tests/PlayerTests.cpp
+    tests/RoomTests.cpp
+    tests/ElapsedGameTimeProviderTests.cpp
 )
 
 # Set the properties for the test executables
