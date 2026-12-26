@@ -55,7 +55,9 @@ namespace mazer
 		void Clear();
 
 		std::vector<std::weak_ptr<gamelib::GameObject>> GameObjects;
-		std::vector<std::weak_ptr<Enemy>> Enemies() { return enemies; }
+		[[nodiscard]] std::vector<std::weak_ptr<Enemy>> Enemies() const { return enemies; }
+		[[nodiscard]] std::vector<std::weak_ptr<Pickup>> Pickups() const { return pickups; }
+		[[nodiscard]] std::map<int, std::weak_ptr<Room>> Rooms() const { return rooms; }
 
 	protected:
 		GameData();
@@ -68,6 +70,7 @@ namespace mazer
 		std::map<int, std::weak_ptr<Room>> rooms;
 		std::vector<std::weak_ptr<Pickup>> pickups;
 		std::vector<std::weak_ptr<Enemy>> enemies;
+
 	};
 }
 
