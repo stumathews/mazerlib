@@ -14,7 +14,7 @@
       "kind": "git",
       "repository": "https://github.com/stumathews/vcpkg-registry",
       "reference": "master",
-      "baseline": "d99cec93cfe963a978d0b869a4f2656dae21bfc8",
+      "baseline": "3a942e62c9bb2b0ddcf8e75c92e04370d9d998f6",
       "packages": [ "libmonad", "cppgamelib" ]
     }
   ]
