@@ -24,6 +24,7 @@
 #include "cppgamelib/character/DirectionUtils.h"
 #include <cppgamelib/events/AddGameObjectToCurrentSceneEvent.h>
 
+#include "file/NicerXml.h"
 #include "scene/SceneManager.h"
 
 using namespace tinyxml2;
@@ -50,7 +51,6 @@ namespace mazer
 		ScreenHeight = SettingsManager::Int("global", "screen_height");
 	}
 
-
 	void Level::Load(bool addGameObjectsToScene = true)
 	{
 		if (IsAutoLevel())
@@ -69,42 +69,39 @@ namespace mazer
 		}
 
 		// Load the level from level file
-		XMLDocument doc;
-
-		doc.LoadFile(FileName.c_str());
-
-		if (doc.ErrorID() == 0)
+		try
 		{
-			auto* scene = doc.FirstChildElement("level");
+			NicerXmlDocument doc(FileName.c_str());
+
+			auto scene = doc.root();
 
 			// Read top-level level config
-			NumCols = std::strtol(scene->ToElement()->Attribute("cols"), nullptr, 0);
-			NumRows = std::strtol(scene->ToElement()->Attribute("rows"), nullptr, 0);
+			NumCols = scene.ReadAttributeAs<int>("cols");
+			NumRows = scene.ReadAttributeAs<int>("rows");
 			ScreenWidth = SettingsManager::Int("global", "screen_width");
 			ScreenHeight = SettingsManager::Int("global", "screen_height");
 
 			// Check if the level file specifies that we should automatically create pickups for the level
-			if (auto autoPopulatePickups = scene->ToElement()->Attribute("autoPopulatePickups"))
+			if (scene.HasAttribute("autoPopulatePickups"))
 			{
 				// Transform setting value as uppercase
-				auto strToTransform = string(autoPopulatePickups);
+				auto strToTransform = string(scene.ReadAttributeAs<std::string>("autoPopulatePickups"));
 				ranges::transform(strToTransform, strToTransform.begin(),
-				                  [](unsigned char c){ return std::toupper(c); });
+								  [](unsigned char c){ return std::toupper(c); });
 
 				isAutoPopulatePickups = strToTransform == "TRUE";
 			}
 
 			// Parse the level file's list of specified rooms
-			for (auto roomNode = scene->FirstChild(); roomNode; roomNode = roomNode->NextSibling()) //  <room ...>
+			for (auto roomElement : scene.GetChildrenByName("room")) //  <room ...>
 			{
-				auto roomElement = roomNode->ToElement();
-				auto number = std::strtol(roomElement->ToElement()->Attribute("number"), nullptr, 0);
+				auto number = roomElement.ReadAttributeAs<int>("number");
 
 				// Get visibility strings for the room sides (True/False)
-				auto topSideVisible = string(roomElement->ToElement()->Attribute("top"));
-				auto rightSideVisible = string(roomElement->ToElement()->Attribute("right"));
-				auto bottomSideVisible = string(roomElement->ToElement()->Attribute("bottom"));
-				auto leftSideVisible = string(roomElement->ToElement()->Attribute("left"));
+				auto topSideVisible = roomElement.ReadAttributeAs<std::string>("top");
+				auto rightSideVisible = roomElement.ReadAttributeAs<std::string>("right");
+				auto bottomSideVisible = roomElement.ReadAttributeAs<std::string>("bottom");
+				auto leftSideVisible = roomElement.ReadAttributeAs<std::string>("left");
 
 				auto row = number / NumCols; // row for this roomNumber
 				auto rowCol0 = row * NumCols;
@@ -121,9 +118,9 @@ namespace mazer
 				// Local func
 				auto setWall = [&](const std::string& sideVisibilityString, const Side side,
 					const std::shared_ptr<Room>& inRoom) -> void
-					{
-						sideVisibilityString == "True" ? inRoom->AddWall(side) : inRoom->RemoveWall(side);
-					};
+				{
+					sideVisibilityString == "True" ? inRoom->AddWall(side) : inRoom->RemoveWall(side);
+				};
 
 				// Configure the room object according to its specification in the level file
 				setWall(rightSideVisible, Side::Right, room);
@@ -137,33 +134,27 @@ namespace mazer
 				// Now process the objects declared inside the room element
 
 				// <object name="xyz" type="abc" ...ie inspect all the objects in the room
-				for (auto pRoomChild = roomNode->FirstChild(); pRoomChild; pRoomChild = pRoomChild->NextSibling())
+				for (auto pRoomChild : roomElement.GetChildrenByName("object"))
 				{
-					string roomChildName = pRoomChild->Value();
 
 					// Create a game object within the room
-					if (roomChildName == "object") // <object ...
-					{
-						// Create whatever Game Object the object represents and return it as a GameObject
-						auto gameObject = ParseObject(pRoomChild, room);
 
-						// We store the player object
-						if (gameObject->Type == "Player")
-						{
-							Player1 = To<Player>(gameObject);
-						}
+					// Create whatever Game Object the object represents and return it as a GameObject
+					auto gameObject = ParseObject(pRoomChild, room);
 
-						// We collect pickup objects
-						if (gameObject->Type == "Pickup" && !IsAutoPopulatePickups())
-						{
-							Pickups.push_back(To<Pickup>(gameObject));
-						}
+					// We store the player object
+					if (gameObject->Type == "Player") {
+						Player1 = To<Player>(gameObject);
+					}
 
-						// We collect Enemy objects
-						if (gameObject->Type == "Enemy")
-						{
-							Enemies.push_back(To<Enemy>(gameObject));
-						}
+					// We collect pickup objects
+					if (gameObject->Type == "Pickup" && !IsAutoPopulatePickups()) {
+						Pickups.push_back(To<Pickup>(gameObject));
+					}
+
+					// We collect Enemy objects
+					if (gameObject->Type == "Enemy") {
+						Enemies.push_back(To<Enemy>(gameObject));
 					}
 				}
 				Rooms.push_back(room);
@@ -176,6 +167,10 @@ namespace mazer
 			ConfigurePickups(Pickups, addGameObjectsToScene);
 			ConfigureEnemies(addGameObjectsToScene);
 		}
+		catch (std::runtime_error& error)
+		{
+			THROW(12, "Error loading Level file XML", "Level.cpp");
+		}
 	}
 
 	ListOfEvents Level::HandleEvent(const std::shared_ptr<Event>& evt, const gamelib::DeltaTime* deltaTime)
@@ -184,17 +179,16 @@ namespace mazer
 		return {};
 	}
 
-	static map<string, string> GetNodeAttributes(XMLNode* pAssetNode)
+	static map<string, string> GetNodeAttributes(NicerXmlElement& element)
 	{
 		map<string, string> attributes;
-		if (pAssetNode)
+		if (element)
 		{
 			// Nodes need to be converted to elements to access their attributes
-			for (auto attribute = pAssetNode->ToElement()->FirstAttribute(); attribute; attribute = attribute->Next())
+			for (const auto& attributeName : element.GetAttributes())
 			{
-				const auto* name = attribute->Name();
-				const auto* value = attribute->Value();
-				attributes[name] = value;
+				const auto value = element.ReadAttributeAs<std::string>(attributeName.c_str());
+				attributes[attributeName] = value;
 			}
 		}
 		return attributes;
@@ -233,9 +227,9 @@ namespace mazer
 		EventManager::Get()->RaiseEvent(To<Event>(event), this);
 	}
 
-	shared_ptr<GameObject> Level::ParseObject(XMLNode* pObject, const std::shared_ptr<Room>& room) const
+	shared_ptr<GameObject> Level::ParseObject(NicerXmlElement& objectElement, const std::shared_ptr<Room>& room) const
 	{
-		const auto attributes = GetNodeAttributes(pObject);
+		const auto attributes = GetNodeAttributes(objectElement);
 		const string objectName = attributes.at("name");
 		const string objectType = attributes.at("type");
 		const auto objectResourceId = stoi(attributes.at("resourceId"));
@@ -257,9 +251,10 @@ namespace mazer
 		}
 
 		// Look if the game object is configured with a properties object
-		for (auto pObjectChild = pObject->FirstChild(); pObjectChild; pObjectChild = pObjectChild->NextSibling())
+		for (auto pObjectChild : objectElement.GetChildrenByName("object"))
 		{
-			if (pObjectChild->Value() == "property")
+
+			if (pObjectChild["property"])
 			{
 				// Extract the property
 				auto property = ParseProperty(pObjectChild, gameObject); // hmm, this object has a property attached
@@ -285,9 +280,9 @@ namespace mazer
 		GameData::Get()->player = inPlayer;
 	}
 
-	std::tuple<std::string, std::string> Level::ParseProperty(XMLNode* pObjectChild, const shared_ptr<GameObject>& gameObject)
+	std::tuple<std::string, std::string> Level::ParseProperty(NicerXmlElement element, const shared_ptr<GameObject>& gameObject)
 	{
-		const auto& attributes = GetNodeAttributes(pObjectChild);
+		const auto& attributes = GetNodeAttributes(element);
 		const auto& name = attributes.at("name");
 		const auto& value = attributes.at("value");
 
